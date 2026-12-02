@@ -179,15 +179,14 @@ def practical_08():
     print("Standard deviation:", values.std(ddof=1))
 
     x = np.linspace(-4, 4, 300)
-    plt.plot(x, stats.norm.pdf(x), label="Normal distribution")
-
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+    axes[0].plot(x, stats.norm.pdf(x))
+    axes[0].set(title="Normal distribution", xlabel="Value", ylabel="Density")
     outcomes = np.arange(11)
     probabilities = stats.binom.pmf(outcomes, n=10, p=0.5)
-    plt.bar(outcomes, probabilities, alpha=0.6, label="Binomial distribution")
-    plt.xlabel("Value or number of successes")
-    plt.ylabel("Density or probability")
-    plt.legend()
-    plt.tight_layout()
+    axes[1].bar(outcomes, probabilities)
+    axes[1].set(title="Binomial distribution", xlabel="Successes", ylabel="Probability")
+    fig.tight_layout()
     plt.show()
 
 
@@ -240,7 +239,8 @@ def practical_10():
     )
     axes[0].set(title="Monthly values", xlabel="Month", ylabel="Value")
     sns.boxplot(data=[group_a, group_b], ax=axes[1])
-    axes[1].set(title="Box plot", xticks=[0, 1], xticklabels=["Group A", "Group B"])
+    axes[1].set_title("Box plot")
+    axes[1].set_xticks([0, 1], ["Group A", "Group B"])
 
     plt.tight_layout()
     plt.show()
