@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python Practicals</title>
+  <style>
+    body {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 24px;
+      color: #172033;
+      background: #f5f6f8;
+      font: 15px/1.5 system-ui, sans-serif;
+    }
+    h1 { margin: 0 0 20px; font-size: 24px; }
+    .practical {
+      margin: 0 0 16px;
+      overflow: hidden;
+      border: 1px solid #dce1e8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid #e6e9ee;
+    }
+    h2 { margin: 0; font-size: 14px; }
+    button {
+      padding: 6px 12px;
+      border: 1px solid #cbd3df;
+      border-radius: 6px;
+      background: #fff;
+      color: #172033;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover { background: #f0f3f8; }
+    pre {
+      max-height: 560px;
+      margin: 0;
+      overflow: auto;
+      padding: 16px;
+      background: #111827;
+      color: #e5e7eb;
+      font: 13px/1.55 Consolas, "Courier New", monospace;
+      tab-size: 4;
+    }
+    @media (max-width: 600px) {
+      body { padding: 14px; }
+      pre { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Python Practicals</h1>
+  <main id="practicals"></main>
+  <textarea id="source" hidden>
+"""Twenty offline, runnable examples for Fundamentals of Data Science.
+
+Usage:
+    python practicals.py 1
+    python practicals.py 1-20
+    python practicals.py all
+"""
+
+import argparse
+from io import StringIO
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+from scipy import stats
+from sklearn.linear_model import LinearRegression
+from sklearn.preprocessing import LabelEncoder, OneHotEncoder, StandardScaler, MinMaxScaler
+
+
+# PRACTICAL 01 | Load data and engineer features
+def practical_01():
+    csv_data = """student,age,height_cm,weight_kg,study_hours,score
+Asha,19,162,55,3,78
+Ravi,20,174,70,2,72
+Mina,18,158,50,5,91
+Omar,21,181,82,4,85
+"""
+    data = pd.read_csv(StringIO(csv_data))
+    data["bmi"] = data["weight_kg"] / (data["height_cm"] / 100) ** 2
+    data["score_per_study_hour"] = data["score"] / data["study_hours"]
+    print("Loaded data with engineered features:\n", data.round(2).to_string(index=False))
+
+
+# PRACTICAL 02 | Numerical summaries and multidimensional arrays
+def practical_02():
+    values = np.array([12, 15, 15, 18, 20, 24, 26])
+    print(f"Values: {values}")
+    print(f"Mean: {np.mean(values):.2f}")
+    print(f"Median: {np.median(values):.2f}")
+    print(f"Range: {np.ptp(values)}")
+    matrix = np.arange(1, 13).reshape(3, 4)
+    cube = np.arange(24).reshape(2, 3, 4)
+    print("3 x 4 array:\n", matrix)
+    print("2 x 3 x 4 array shape:", cube.shape)
+    print("Sum of each matrix column:", matrix.sum(axis=0))
+
+
+# PRACTICAL 03 | Clean duplicates, missing values, and transform data
+def practical_03():
+    data = pd.DataFrame({
+        "name": ["Asha", "Ravi", "Asha", "Mina", "Omar"],
+        "age": [19, 20, 19, np.nan, 21],
+        "score": [78, 72, 78, 91, np.nan],
+    })
+    print("Before cleaning:\n", data.to_string(index=False))
+    clean = data.drop_duplicates().copy()
+    clean["age"] = clean["age"].fillna(clean["age"].median())
+    clean["score"] = clean["score"].fillna(clean["score"].mean())
+    clean["score_percent"] = clean["score"] / 100
+    print("\nAfter cleaning and transforming:\n", clean.round(2).to_string(index=False))
+
+
+# PRACTICAL 04 | Correct inaccurate data and detect outliers
+def practical_04():
+    data = pd.DataFrame({
+        "person": list("ABCDEFGH"),
+        "age": [22, 24, 27, 31, 35, 40, 250, 29],
+        "income": [32, 34, 35, 36, 37, 39, 41, 180],
+        "notes": ["ok"] * 8,
+    })
+    data.loc[data["age"] > 100, "age"] = np.nan
+    data = data.drop(columns="notes")
+    print("Corrected data (impossible age changed to missing):\n", data.to_string(index=False))
+
+    values = data["income"]
+    z_scores = (values - values.mean()) / values.std(ddof=0)
+    z_outliers = data.loc[z_scores.abs() > 2, "income"]
+    q1, q3 = values.quantile([0.25, 0.75])
+    iqr = q3 - q1
+    iqr_mask = (values < q1 - 1.5 * iqr) | (values > q3 + 1.5 * iqr)
+    print("\nZ-score outliers (|z| > 2):", z_outliers.tolist())
+    print("IQR outliers:", values[iqr_mask].tolist())
+    print("Only drop or correct flagged values after checking their source.")
+
+
+# PRACTICAL 05 | Fill missing values using common strategies
+def practical_05():
+    values = pd.Series([10, np.nan, 14, np.nan, 20, np.nan], name="measurement")
+    result = pd.DataFrame({
+        "original": values,
+        "constant_0": values.fillna(0),
+        "mean": values.fillna(values.mean()),
+        "median": values.fillna(values.median()),
+        "forward_fill": values.ffill(),
+        "backward_fill": values.bfill(),
+    })
+    print(result.to_string(index=False))
+
+
+# PRACTICAL 06 | Merge, group, and concatenate data
+def practical_06():
+    customers = pd.DataFrame({
+        "customer_id": [1, 2, 3],
+        "customer": ["Asha", "Ravi", "Mina"],
+    })
+    orders = pd.DataFrame({
+        "customer_id": [1, 1, 2, 3],
+        "product": ["Book", "Pen", "Book", "Bag"],
+        "amount": [20, 5, 20, 35],
+    })
+    merged = orders.merge(customers, on="customer_id", how="left")
+    print("Merged orders and customers:\n", merged.to_string(index=False))
+    print("\nRevenue grouped by customer:\n",
+          merged.groupby("customer")["amount"].sum().to_string())
+    north = pd.DataFrame({"city": ["Northview"], "sales": [120]})
+    south = pd.DataFrame({"city": ["Southport"], "sales": [95]})
+    print("\nConcatenated regions:\n",
+          pd.concat([north, south], ignore_index=True).to_string(index=False))
+
+
+# PRACTICAL 07 | Descriptive statistics, estimates, and confidence intervals
+def practical_07():
+    population = np.array([48, 52, 50, 47, 55, 53, 49, 51, 54, 46,
+                           52, 50, 48, 56, 49, 53, 51, 47, 54, 50])
+    rng = np.random.default_rng(7)
+    sample = rng.choice(population, size=10, replace=False)
+    estimate = sample.mean()
+    interval = stats.t.interval(
+        confidence=0.95,
+        df=len(sample) - 1,
+        loc=estimate,
+        scale=stats.sem(sample),
+    )
+    print("Sample descriptive statistics:\n", pd.Series(sample).describe().to_string())
+    print(f"\nEstimator: sample mean; estimate of population mean: {estimate:.2f}")
+    print(f"95% t confidence interval for population mean: ({interval[0]:.2f}, {interval[1]:.2f})")
+    print("The interval describes uncertainty in the population mean estimate.")
+
+
+# PRACTICAL 08 | Central tendency, variance, normal and binomial distributions
+def practical_08():
+    observations = np.array([4, 5, 5, 6, 6, 6, 7, 8, 8, 9])
+    print(f"Mean: {observations.mean():.2f}")
+    print(f"Median: {np.median(observations):.2f}")
+    print(f"Mode: {stats.mode(observations, keepdims=False).mode}")
+    print(f"Sample variance: {observations.var(ddof=1):.2f}")
+    print(f"Sample standard deviation: {observations.std(ddof=1):.2f}")
+
+    x = np.linspace(-4, 4, 300)
+    normal_pdf = stats.norm.pdf(x, loc=0, scale=1)
+    trials = np.arange(0, 11)
+    binomial_pmf = stats.binom.pmf(trials, n=10, p=0.5)
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+    axes[0].plot(x, normal_pdf, color="royalblue")
+    axes[0].set(title="Standard normal distribution", xlabel="x", ylabel="Density")
+    axes[1].bar(trials, binomial_pmf, color="darkorange")
+    axes[1].set(title="Binomial distribution (n=10, p=0.5)", xlabel="Successes", ylabel="Probability")
+    fig.tight_layout()
+    plt.show()
+
+
+# PRACTICAL 09 | Correlation and simple linear regression
+def practical_09():
+    study_hours = np.array([1, 2, 3, 4, 5, 6, 7, 8])
+    scores = np.array([48, 52, 61, 65, 70, 76, 80, 88])
+    model = LinearRegression().fit(study_hours.reshape(-1, 1), scores)
+    correlation, p_value = stats.pearsonr(study_hours, scores)
+    predicted = model.predict(study_hours.reshape(-1, 1))
+    print(f"Pearson correlation: {correlation:.3f} (p={p_value:.4g})")
+    print(f"Regression: score = {model.coef_[0]:.2f} * hours + {model.intercept_:.2f}")
+    plt.scatter(study_hours, scores, label="Observed")
+    plt.plot(study_hours, predicted, color="crimson", label="Fitted line")
+    plt.xlabel("Study hours")
+    plt.ylabel("Score")
+    plt.title("Study hours and score")
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
+
+
+# PRACTICAL 10 | Style charts and create box plots
+def practical_10():
+    rng = np.random.default_rng(10)
+    group_a = rng.normal(60, 8, 50)
+    group_b = rng.normal(68, 10, 50)
+    sns.set_theme(style="whitegrid", palette="Set2")
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+    axes[0].plot(np.arange(1, 13), rng.integers(30, 90, 12), marker="o", linewidth=2)
+    axes[0].set(title="Styled monthly values", xlabel="Month", ylabel="Value")
+    sns.boxplot(data=pd.DataFrame({"Group A": group_a, "Group B": group_b}), ax=axes[1])
+    axes[1].set(title="Box plot by group", ylabel="Measurement")
+    fig.tight_layout()
+    plt.show()
+
+
+# PRACTICAL 11 | Visualize relationships with heat maps and scatter plots
+def practical_11():
+    rng = np.random.default_rng(11)
+    study = np.arange(1, 21)
+    sleep = rng.normal(7, 0.8, 20)
+    score = 45 + study * 5 + sleep * 1.5 + rng.normal(0, 5, 20)
+    data = pd.DataFrame({"study_hours": study, "sleep_hours": sleep, "score": score})
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    sns.heatmap(data.corr(numeric_only=True), annot=True, cmap="vlag", center=0, ax=axes[0])
+    sns.scatterplot(data=data, x="study_hours", y="score", hue="sleep_hours",
+                    palette="viridis", size="sleep_hours", sizes=(30, 160), ax=axes[1])
+    axes[0].set_title("Feature correlation")
+    axes[1].set_title("Study time and score")
+    fig.tight_layout()
+    plt.show()
+
+
+# PRACTICAL 12 | Bubble charts, 3D charts, and time series
+def practical_12():
+    rng = np.random.default_rng(12)
+    x = np.arange(1, 13)
+    y = rng.integers(20, 100, 12)
+    size = rng.integers(40, 500, 12)
+    z = rng.integers(10, 80, 12)
+    dates = pd.date_range("2025-01-01", periods=12, freq="MS")
+    fig = plt.figure(figsize=(13, 4))
+    bubble_ax = fig.add_subplot(131)
+    bubble_ax.scatter(x, y, s=size, c=z, cmap="viridis", alpha=0.65, edgecolors="black")
+    bubble_ax.set(title="Bubble chart", xlabel="Month", ylabel="Sales")
+    bubble_ax = fig.add_subplot(132, projection="3d")
+    bubble_ax.scatter(x, y, z, c=z, cmap="plasma")
+    bubble_ax.set(title="3D chart", xlabel="Month", ylabel="Sales")
+    bubble_ax.set_zlabel("Profit")
+    time_ax = fig.add_subplot(133)
+    time_ax.plot(dates, y, marker="o", color="teal")
+    time_ax.tick_params(axis="x", rotation=45)
+    time_ax.set(title="Monthly time series", xlabel="Date", ylabel="Sales")
+    fig.tight_layout()
+    plt.show()
+
+
+# PRACTICAL 13 | Analyze student marks and their distribution
+def practical_13():
+    marks = pd.Series([42, 48, 51, 55, 58, 60, 60, 64, 65, 66,
+                       68, 70, 72, 74, 76, 79, 83, 91], name="marks")
+    print(f"Mean: {marks.mean():.2f}")
+    print(f"Median: {marks.median():.2f}")
+    print(f"Mode(s): {marks.mode().tolist()}")
+    print(f"Sample variance: {marks.var():.2f}")
+    print(f"Sample standard deviation: {marks.std():.2f}")
+    skewness = stats.skew(marks, bias=False)
+    statistic, p_value = stats.shapiro(marks)
+    if skewness > 0.5:
+        shape = "positively (right) skewed"
+    elif skewness < -0.5:
+        shape = "negatively (left) skewed"
+    else:
+        shape = "approximately symmetric"
+    normality = "no strong evidence against normality" if p_value >= 0.05 else "evidence of departure from normality"
+    print(f"Skewness: {skewness:.2f}; the marks are {shape}.")
+    print(f"Shapiro-Wilk p={p_value:.3f}: {normality} at the 5% level (small sample; interpret cautiously).")
+    sns.histplot(marks, bins=7, kde=True, color="slateblue")
+    plt.title("Distribution of student marks")
+    plt.xlabel("Marks")
+    plt.tight_layout()
+    plt.show()
+
+
+# PRACTICAL 14 | Predict weight from height with linear regression
+def practical_14():
+    height_cm = np.array([150, 155, 160, 165, 170, 175, 180, 185]).reshape(-1, 1)
+    weight_kg = np.array([48, 52, 54, 60, 63, 69, 73, 78])
+    model = LinearRegression().fit(height_cm, weight_kg)
+    line = model.predict(height_cm)
+    print(f"Model: weight = {model.coef_[0]:.2f} * height_cm + {model.intercept_:.2f}")
+    print(f"R-squared: {model.score(height_cm, weight_kg):.3f}")
+    plt.scatter(height_cm, weight_kg, color="teal", label="Observed")
+    plt.plot(height_cm, line, color="darkorange", label="Regression line")
+    plt.xlabel("Height (cm)")
+    plt.ylabel("Weight (kg)")
+    plt.title("Height vs weight")
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
+
+
+# PRACTICAL 15 | Visualize monthly sales, categories, and regions
+def practical_15():
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+              "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    monthly_sales = [120, 135, 128, 150, 170, 165, 180, 190, 175, 205, 220, 240]
+    categories = pd.Series({"Books": 460, "Stationery": 340, "Electronics": 620})
+    regions = pd.Series({"North": 420, "South": 350, "East": 290, "West": 360})
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4))
+    axes[0].plot(months, monthly_sales, marker="o")
+    axes[0].set(title="Monthly sales", ylabel="Sales", xlabel="Month")
+    axes[1].bar(categories.index, categories.values, color="cornflowerblue")
+    axes[1].set(title="Sales by category", ylabel="Sales")
+    axes[2].pie(regions.values, labels=regions.index, autopct="%1.1f%%", startangle=90)
+    axes[2].set_title("Sales by region")
+    fig.tight_layout()
+    plt.show()
+
+
+# PRACTICAL 16 | Encode categories and standardize numeric features
+def practical_16():
+    data = pd.DataFrame({
+        "city": ["Delhi", "Pune", "Delhi", "Jaipur"],
+        "level": ["basic", "pro", "pro", "basic"],
+        "age": [20, 25, 22, 30],
+        "spend": [120, 300, 180, 240],
+    })
+    label_encoder = LabelEncoder()
+    data["level_label"] = label_encoder.fit_transform(data["level"])
+    one_hot = OneHotEncoder(handle_unknown="ignore")
+    city_encoded = one_hot.fit_transform(data[["city"]]).toarray()
+    city_columns = one_hot.get_feature_names_out(["city"])
+    numeric = StandardScaler().fit_transform(data[["age", "spend"]])
+    transformed = pd.concat([
+        pd.DataFrame(city_encoded, columns=city_columns),
+        pd.DataFrame(numeric, columns=["age_scaled", "spend_scaled"]),
+        data[["level_label"]].reset_index(drop=True),
+    ], axis=1)
+    print("Label mapping:", dict(zip(label_encoder.classes_, label_encoder.transform(label_encoder.classes_))))
+    print("\nTransformed dataset:\n", transformed.round(3).to_string(index=False))
+
+
+# PRACTICAL 17 | Convert dates and explore temperature seasonality
+def practical_17():
+    rng = np.random.default_rng(17)
+    dates = pd.date_range("2025-01-01", periods=365, freq="D")
+    day_number = np.arange(len(dates))
+    temperature = 18 + 10 * np.sin(2 * np.pi * (day_number - 80) / 365) + rng.normal(0, 2, 365)
+    data = pd.DataFrame({"date": dates.astype(str), "temperature_c": temperature})
+    data["date"] = pd.to_datetime(data["date"])
+    data = data.set_index("date")
+    monthly_mean = data["temperature_c"].resample("MS").mean()
+    print("Average temperature by month:\n", monthly_mean.round(1).to_string())
+    ax = data["temperature_c"].plot(alpha=0.3, label="Daily")
+    monthly_mean.plot(ax=ax, color="darkorange", linewidth=2, label="Monthly mean")
+    ax.set(title="Daily temperature and seasonal pattern", xlabel="Date", ylabel="Temperature (°C)")
+    ax.legend()
+    plt.tight_layout()
+    plt.show()
+
+
+# PRACTICAL 18 | Compare Min-Max scaling and Z-score standardization
+def practical_18():
+    data = pd.DataFrame({
+        "height_cm": [150, 160, 170, 180, 190],
+        "weight_kg": [48, 58, 68, 78, 88],
+        "monthly_spend": [100, 350, 600, 850, 1100],
+    })
+    minmax = pd.DataFrame(MinMaxScaler().fit_transform(data), columns=data.columns)
+    z_score = pd.DataFrame(StandardScaler().fit_transform(data), columns=data.columns)
+    print("Original values:\n", data.to_string(index=False))
+    print("\nMin-Max scaled to [0, 1]:\n", minmax.round(2).to_string(index=False))
+    print("\nZ-score standardized:\n", z_score.round(2).to_string(index=False))
+    print("\nMin-Max is useful when a bounded range is desired; Z-score centers features")
+    print("and is often useful for models sensitive to feature scale. Both can be affected by outliers.")
+
+
+# PRACTICAL 19 | Find and visualize expense outliers with IQR
+def practical_19():
+    expenses = pd.Series([180, 195, 205, 210, 215, 220, 225, 230,
+                          240, 250, 265, 700], name="monthly_expense")
+    q1, q3 = expenses.quantile([0.25, 0.75])
+    iqr = q3 - q1
+    lower = q1 - 1.5 * iqr
+    upper = q3 + 1.5 * iqr
+    outliers = expenses[(expenses < lower) | (expenses > upper)]
+    print(f"Q1: {q1:.2f}; Q3: {q3:.2f}; IQR: {iqr:.2f}")
+    print(f"Outlier fences: [{lower:.2f}, {upper:.2f}]")
+    print("Outlier expenses:", outliers.tolist())
+    sns.boxplot(x=expenses, color="lightsteelblue")
+    plt.title("Monthly expenses and IQR outliers")
+    plt.xlabel("Expense")
+    plt.tight_layout()
+    plt.show()
+
+
+# PRACTICAL 20 | Summarize customer revenue and best-selling products
+def practical_20():
+    orders = pd.DataFrame({
+        "customer": ["Asha", "Ravi", "Asha", "Mina", "Ravi", "Asha", "Mina"],
+        "product": ["Book", "Pen", "Pen", "Bag", "Book", "Bag", "Pen"],
+        "quantity": [2, 5, 3, 1, 1, 2, 4],
+        "price": [20, 3, 3, 35, 20, 35, 3],
+    })
+    orders["revenue"] = orders["quantity"] * orders["price"]
+    revenue_by_customer = orders.groupby("customer")["revenue"].sum().sort_values(ascending=False)
+    quantity_by_product = orders.groupby("product")["quantity"].sum().sort_values(ascending=False)
+    top_three = quantity_by_product.head(3)
+    print("Total revenue per customer:\n", revenue_by_customer.to_string())
+    print("\nTotal quantity sold per product:\n", quantity_by_product.to_string())
+    print("\nTop 3 best-selling products by quantity:\n", top_three.to_string())
+
+
+PRACTICALS = {
+    1: practical_01,
+    2: practical_02,
+    3: practical_03,
+    4: practical_04,
+    5: practical_05,
+    6: practical_06,
+    7: practical_07,
+    8: practical_08,
+    9: practical_09,
+    10: practical_10,
+    11: practical_11,
+    12: practical_12,
+    13: practical_13,
+    14: practical_14,
+    15: practical_15,
+    16: practical_16,
+    17: practical_17,
+    18: practical_18,
+    19: practical_19,
+    20: practical_20,
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run an offline data science practical.")
+    parser.add_argument("practical", nargs="?", default="1",
+                        help="practical number 1-20 or 'all' (default: 1)")
+    args = parser.parse_args()
+    if args.practical.lower() == "all":
+        selected = range(1, 21)
+    elif "-" in args.practical:
+        try:
+            start, end = (int(value) for value in args.practical.split("-", maxsplit=1))
+        except ValueError as exc:
+            parser.error(f"invalid practical range: {args.practical!r}")
+        if start < 1 or end > 20 or start > end:
+            parser.error("range must be in ascending order between 1 and 20")
+        selected = range(start, end + 1)
+    else:
+        try:
+            number = int(args.practical)
+        except ValueError:
+            parser.error("choose a practical number from 1 to 20, a range such as 1-5, or 'all'")
+        if number not in PRACTICALS:
+            parser.error("practical number must be between 1 and 20")
+        selected = [number]
+
+    for number in selected:
+        print(f"\n{'=' * 14} PRACTICAL {number:02d} {'=' * 14}")
+        PRACTICALS[number]()
+
+
+if __name__ == "__main__":
+    main()
+  </textarea>
+  <script>
+    (() => {
+      const source = document.getElementById("source").value.trim();
+      const headings = [...source.matchAll(/^# PRACTICAL (\d{2}) \| .+$/gm)];
+      const dispatchStart = source.indexOf("\nPRACTICALS = {");
+      const imports = {
+        "01": "from io import StringIO\nimport pandas as pd",
+        "02": "import numpy as np",
+        "03": "import numpy as np\nimport pandas as pd",
+        "04": "import numpy as np\nimport pandas as pd",
+        "05": "import numpy as np\nimport pandas as pd",
+        "06": "import pandas as pd",
+        "07": "import numpy as np\nimport pandas as pd\nfrom scipy import stats",
+        "08": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom scipy import stats",
+        "09": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom scipy import stats\nfrom sklearn.linear_model import LinearRegression",
+        "10": "import matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport seaborn as sns",
+        "11": "import matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport seaborn as sns",
+        "12": "import matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd",
+        "13": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\nfrom scipy import stats",
+        "14": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom sklearn.linear_model import LinearRegression",
+        "15": "import matplotlib.pyplot as plt\nimport pandas as pd",
+        "16": "import pandas as pd\nfrom sklearn.preprocessing import LabelEncoder, OneHotEncoder, StandardScaler",
+        "17": "import matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd",
+        "18": "import pandas as pd\nfrom sklearn.preprocessing import MinMaxScaler, StandardScaler",
+        "19": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns",
+        "20": "import pandas as pd"
+      };
+
+      headings.forEach((heading, index) => {
+        const number = heading[1];
+        const start = heading.index + heading[0].length;
+        const end = index + 1 < headings.length
+          ? headings[index + 1].index
+          : (dispatchStart >= 0 ? dispatchStart : source.length);
+        const functionCode = source.slice(start, end).trim();
+        const code = `${imports[number]}\n\n${functionCode}\n\npractical_${number}()\n`;
+        const card = document.createElement("section");
+        card.className = "practical";
+        card.innerHTML = `<div class="bar"><h2>Practical ${number}</h2><button type="button">Copy</button></div><pre><code></code></pre>`;
+        card.querySelector("code").textContent = code;
+        card.querySelector("button").addEventListener("click", async event => {
+          const button = event.currentTarget;
+          let copied = false;
+          if (navigator.clipboard && window.isSecureContext) {
+            try {
+              await navigator.clipboard.writeText(code);
+              copied = true;
+            } catch {}
+          }
+          if (!copied) {
+            const field = document.createElement("textarea");
+            field.value = code;
+            field.style.position = "fixed";
+            field.style.opacity = "0";
+            document.body.append(field);
+            field.select();
+            copied = document.execCommand("copy");
+            field.remove();
+          }
+          button.textContent = copied ? "Copied" : "Copy failed";
+          setTimeout(() => { button.textContent = "Copy"; }, 1200);
+        });
+        document.getElementById("practicals").append(card);
+      });
+    })();
+  </script>
+</body>
+</html>
